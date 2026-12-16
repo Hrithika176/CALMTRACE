@@ -45,6 +45,19 @@ body.large{font-size:19px}body.large .muted,body.large .itemmeta{font-size:15px}
 <div class="card span6"><h2>Ask the care memory</h2><p class="muted">Ask about earlier observations, routines, environmental context or recorded responses. Results are based on stored records, not medical diagnosis.</p>
 <div class="toolbar"><input class="search" id="memoryQuery" placeholder="e.g. What happened during previous evening episodes?"><button class="btn" onclick="searchMemory()">Search</button></div><div id="memoryResults" aria-live="polite"><div class="empty">Try a question after adding observations.</div></div>
 <h2 style="margin-top:22px">Observation timeline</h2><div class="toolbar"><input class="search" id="incidentSearch" placeholder="Search incidents, context, caregiver…" oninput="loadIncidents()"></div><div id="incidentList"></div></div>
+
+<div class="card span12">
+  <h2>Ask Gemini AI</h2>
+  <p class="muted">Ask for caregiver support using the person's recorded care context.</p>
+  <form id="geminiForm">
+    <div class="field">
+      <label for="geminiQuestion">Your question</label>
+      <textarea id="geminiQuestion" required placeholder="Why might Lakshmi be restless in the evening?"></textarea>
+    </div>
+    <button class="btn" id="geminiButton">Ask Gemini</button>
+  </form>
+  <div id="geminiAnswer" class="result" aria-live="polite">Gemini's response will appear here.</div>
+</div>
 </div></section>
 
 <section id="circle" class="page" hidden><div class="topline"><div><h1>Care Circle</h1><div class="muted">A shared space for caregiver updates and shift handovers.</div></div><span class="pill">Demo team space</span></div><div class="grid"><div class="card span8"><h2>Care team conversation</h2><div id="chatList" class="chatlist" aria-live="polite"></div><form id="messageForm"><div class="two"><div class="field"><label for="sender">Your name</label><input id="sender" required placeholder="e.g. Anitha"></div><div class="field"><label for="message">Message</label><input id="message" required placeholder="Share an update with the care team"></div></div><button class="btn">Send update</button></form></div><div class="card span4"><h2>Handover</h2><p class="muted">Create a structured summary of recent recorded observations to share with the next caregiver.</p><button class="btn" onclick="makeHandover()">Generate handover</button><button class="btn alt" onclick="copyHandover()">Copy summary</button><div id="handoverText" class="result">Your handover will appear here.</div></div></div></section>
