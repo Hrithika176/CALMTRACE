@@ -102,5 +102,31 @@ async function makeHandover(){let d=await api('/api/handover?pid='+currentPerson
 async function copyHandover(){if(!lastHandover)await makeHandover();try{await navigator.clipboard.writeText(lastHandover);alert('Handover copied')}catch(e){alert('Select and copy the handover text manually')}}
 async function loadInsights(){let d=await api('/api/summary?pid='+currentPerson);$('#insightCount').textContent=d.incidents;$('#insightRecent').innerHTML=d.recent.map(x=>`<div class="item">${esc(x.behaviour)}<div class="itemmeta">${new Date(x.observed_at).toLocaleString()}</div></div>`).join('')||'<div class="empty">No records yet.</div>'}
 async function loadSettings(){let s=await api('/api/status');$('#connectionDetails').textContent=`Hindsight: ${s.hindsight?'Connected':'Not connected'}\\nGroq LLM: ${s.groq?'Connected':'Not connected'}\\nCurrent mode: ${s.mode}\\nActive profile ID: ${currentPerson}`}
-boot();
+$('#geminiForm').onsubmit=async e=>{
+  e.preventDefault();
+  const question=$('#geminiQuestion').value.trim();
+  if(!question)return;
+
+  const button=$('#geminiButton');
+  const result=$('#geminiAnswer');
+
+  button.disabled=true;
+  result.textContent='Gemini is thinking...';
+
+  try{
+    const data=await api('/api/assistant',{
+      method:'POST',
+      body:JSON.stringify({
+        person_id:currentPerson,
+        question:question
+      })
+    });
+    result.textContent=data.answer;
+  }catch(error){
+    result.textContent='Unable to get Gemini response: '+error.message;
+  }finally{
+    button.disabled=false;
+  }
+};
+  boot();
 </script></body></html>
