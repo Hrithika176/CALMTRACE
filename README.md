@@ -46,3 +46,4 @@ and Cloud endpoint requirements in official Hindsight documentation before deplo
   retention/deletion workflows, audit logs and clinical governance.
 - Use synthetic demo data. Never use real patient data without appropriate consent and safeguards.
 - This is not a medical device and does not diagnose, triage, prescribe or replace clinicians.
+- 
