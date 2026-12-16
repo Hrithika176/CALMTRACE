@@ -327,10 +327,11 @@ Instructions:
         return data["candidates"][0]["content"]["parts"][0]["text"]
 
     except httpx.HTTPStatusError as e:
-        raise HTTPException(
-            502,
-            "Gemini API error. Check the API key, model and quota."
-        ) from e
+    detail = e.response.text[:500]
+    raise HTTPException(
+        502,
+        f"Gemini API returned {e.response.status_code}: {detail}"
+    ) from e
 
     except (httpx.RequestError, KeyError, IndexError, ValueError) as e:
         raise HTTPException(
