@@ -46,7 +46,39 @@ body.large{font-size:19px}body.large .muted,body.large .itemmeta{font-size:15px}
 <div class="toolbar"><input class="search" id="memoryQuery" placeholder="e.g. What happened during previous evening episodes?"><button class="btn" onclick="searchMemory()">Search</button></div><div id="memoryResults" aria-live="polite"><div class="empty">Try a question after adding observations.</div></div>
 <h2 style="margin-top:22px">Observation timeline</h2><div class="toolbar"><input class="search" id="incidentSearch" placeholder="Search incidents, context, caregiver…" oninput="loadIncidents()"></div><div id="incidentList"></div></div>
 
-<div class="card span12">
+
+<div class="card span12" id="voiceAssistant">
+  <h2>CALMTRACE Voice Assistant</h2>
+  <p class="muted">Speak naturally. CALMTRACE will listen and reply aloud.</p>
+
+  <div class="field">
+    <label for="voiceLanguage">Choose your language</label>
+    <select id="voiceLanguage">
+      <option value="en-IN">English</option>
+      <option value="te-IN">Telugu</option>
+      <option value="hi-IN">Hindi</option>
+    </select>
+  </div>
+
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin:18px 0">
+    <button type="button" class="btn" id="voiceStart">🎤 Start Talking</button>
+    <button type="button" class="btn alt" id="voiceStop">Stop</button>
+    <button type="button" class="btn alt" id="voiceRepeat">🔊 Repeat Reply</button>
+  </div>
+
+  <p id="voiceStatus" class="muted" aria-live="polite">Ready to listen.</p>
+
+  <div class="field">
+    <label>Your spoken words</label>
+    <textarea id="voiceTranscript" rows="3" placeholder="Your speech will appear here..."></textarea>
+  </div>
+
+  <div class="field">
+    <label>CALMTRACE reply</label>
+    <div id="voiceAnswer" class="result" aria-live="polite">Your spoken reply will appear here.</div>
+  </div>
+</div>
+  <div class="card span12">
   <h2>Ask Gemini AI</h2>
   <p class="muted">Ask for caregiver support using the person's recorded care context.</p>
   <form id="geminiForm">
@@ -129,4 +161,129 @@ $('#geminiForm').onsubmit=async e=>{
   }
 };
   boot();
+
+// CALMTRACE Voice Assistant
+let voiceRecognition = null;
+let voiceLastReply = "";
+
+const voiceStart = document.getElementById("voiceStart");
+const voiceStop = document.getElementById("voiceStop");
+const voiceRepeat = document.getElementById("voiceRepeat");
+const voiceStatus = document.getElementById("voiceStatus");
+const voiceTranscript = document.getElementById("voiceTranscript");
+const voiceAnswer = document.getElementById("voiceAnswer");
+
+// Get the language selector inside the voice assistant card
+const voiceCard = voiceStart.closest(".card");
+const voiceLanguage = voiceCard.querySelector("select");
+
+function speakVoiceReply(text) {
+    if (!("speechSynthesis" in window)) {
+        voiceStatus.textContent = "Speech playback is not supported.";
+        return;
+    }
+
+    window.speechSynthesis.cancel();
+
+    const speech = new SpeechSynthesisUtterance(text);
+    speech.lang = voiceLanguage.value;
+    speech.rate = 0.9;
+    speech.pitch = 1;
+
+    speech.onstart = () => {
+        voiceStatus.textContent = "CALMTRACE is speaking...";
+    };
+
+    speech.onend = () => {
+        voiceStatus.textContent = "Ready. Tap Start Talking to speak again.";
+    };
+
+    window.speechSynthesis.speak(speech);
+}
+
+async function askVoiceAssistant(question) {
+    voiceStatus.textContent = "CALMTRACE is thinking...";
+    voiceAnswer.textContent = "Please wait...";
+
+    try {
+        const data = await api("/api/assistant", {
+            method: "POST",
+            body: JSON.stringify({
+                person_id: currentPerson,
+                question: question
+            })
+        });
+
+        voiceLastReply = data.answer || "I could not prepare a reply.";
+        voiceAnswer.textContent = voiceLastReply;
+        speakVoiceReply(voiceLastReply);
+
+    } catch (error) {
+        voiceAnswer.textContent = "Sorry, I could not connect. Please try again.";
+        voiceStatus.textContent = error.message;
+    }
+}
+
+voiceStart.addEventListener("click", () => {
+    const SpeechRecognition =
+        window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+        voiceStatus.textContent =
+            "Voice recognition is not supported in this browser. Please use text chat.";
+        return;
+    }
+
+    window.speechSynthesis.cancel();
+
+    voiceRecognition = new SpeechRecognition();
+    voiceRecognition.lang = voiceLanguage.value;
+    voiceRecognition.continuous = false;
+    voiceRecognition.interimResults = false;
+
+    voiceRecognition.onstart = () => {
+        voiceStatus.textContent = "Listening... Speak now.";
+    };
+
+    voiceRecognition.onresult = async (event) => {
+        const spokenText = event.results[0][0].transcript;
+
+        voiceTranscript.value = spokenText;
+        await askVoiceAssistant(spokenText);
+    };
+
+    voiceRecognition.onerror = (event) => {
+        voiceStatus.textContent =
+            "Microphone issue: " + event.error + ". Please try again.";
+    };
+
+    voiceRecognition.onend = () => {
+        if (voiceStatus.textContent === "Listening... Speak now.") {
+            voiceStatus.textContent = "Listening stopped. Tap Start Talking again.";
+        }
+    };
+
+    try {
+        voiceRecognition.start();
+    } catch (error) {
+        voiceStatus.textContent = "Please wait a moment and try again.";
+    }
+});
+
+voiceStop.addEventListener("click", () => {
+    if (voiceRecognition) {
+        voiceRecognition.stop();
+    }
+
+    window.speechSynthesis.cancel();
+    voiceStatus.textContent = "Voice assistant stopped.";
+});
+
+voiceRepeat.addEventListener("click", () => {
+    if (voiceLastReply) {
+        speakVoiceReply(voiceLastReply);
+    } else {
+        voiceStatus.textContent = "There is no reply to repeat yet.";
+    }
+});
 </script></body></html>
