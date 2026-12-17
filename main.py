@@ -689,4 +689,4 @@ def handover(pid: int = 1):
     )
 
     return {"text": "\n".join(lines)}
-    
+init()    
